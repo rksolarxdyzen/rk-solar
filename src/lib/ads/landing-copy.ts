@@ -16,6 +16,9 @@ export const ADS_LANDING = {
   services: QUOTE_BRAND.services,
   benefits: QUOTE_BRAND.benefits.slice(0, 4),
   coverImage: QUOTE_BRAND.logo.coverHome,
+  logo: QUOTE_BRAND.logo.primary,
+  logoMark: QUOTE_BRAND.logo.icon,
+  marketingTagline: QUOTE_BRAND.marketingTagline,
   poweredBy: QUOTE_BRAND.poweredBy,
   colors: QUOTE_BRAND.colors,
 } as const;

@@ -63,7 +63,7 @@ export default function LoginPage() {
         />
 
         <div className="relative z-10 rounded-xl bg-white/95 px-5 py-3 shadow-lg">
-          <BrandMark imageClassName="w-64 sm:w-72" />
+          <BrandMark imageClassName="h-20 w-auto max-w-[16rem] sm:h-24 sm:max-w-[18rem]" />
         </div>
 
         <div className="relative z-10 fade-slide-up">
@@ -96,7 +96,7 @@ export default function LoginPage() {
       <div className="flex w-full flex-1 flex-col items-center justify-center px-6 py-12 sm:px-10">
         <div className="w-full max-w-sm fade-slide-up">
           <div className="mb-9 flex flex-col items-center text-center lg:hidden">
-            <BrandMark imageClassName="w-64" />
+            <BrandMark imageClassName="h-20 w-auto max-w-[15rem]" />
           </div>
 
           <div className="mb-8 hidden lg:block">

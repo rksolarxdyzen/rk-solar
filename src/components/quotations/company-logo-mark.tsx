@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { BRAND } from "@/lib/quotations/brand";
 
-/** Company mark: image when URL set, otherwise text wordmark (default for RK Bhabhor). */
+/** Company mark: image when URL / BRAND.logo.primary set, otherwise text wordmark. */
 export function CompanyLogoMark({
   src,
   className = "",

@@ -4,9 +4,9 @@ import { signOutAds } from "@/actions/ads-auth";
 import { listAdSubmissions } from "@/actions/ads-inbox";
 import { AdsInboxFilters } from "@/components/ads/inbox-filters";
 import { AdsInboxTable } from "@/components/ads/inbox-table";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { canViewAdSubmissions } from "@/lib/ads/access";
 import { getSession } from "@/lib/auth";
-import { BRAND } from "@/lib/brand";
 
 export default async function AdsInboxPage({
   searchParams,
@@ -51,13 +51,14 @@ export default async function AdsInboxPage({
     <div className="min-h-screen bg-[#f7f9fc]">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#3158a6]">
-              Ad enquiries
-            </p>
-            <h1 className="font-[family-name:var(--font-display)] text-2xl font-semibold text-[#1e3970]">
-              {BRAND.name}
-            </h1>
+          <div className="flex items-center gap-4">
+            <BrandMark variant="horizontal" imageClassName="h-10" />
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#3158a6]">
+                Ad enquiries
+              </p>
+              <h1 className="text-lg font-semibold text-[#1e3970]">Inbox</h1>
+            </div>
           </div>
           <form action={signOutAds}>
             <button

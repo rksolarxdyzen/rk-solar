@@ -327,6 +327,18 @@ export function SolarProposalDocument({
                   <td className="amt">{amt(calc.nm)}</td>
                 </tr>
                 {calc.add > 0 ? <tr><td>Additional Charges</td><td className="amt">{amt(calc.add)}</td></tr> : null}
+                {calc.heightChargeTotal > 0 ? (
+                  <tr>
+                    <td>Extra Height Charges</td>
+                    <td className="amt">{amt(calc.heightChargeTotal)}</td>
+                  </tr>
+                ) : null}
+                {calc.floorChargeTotal > 0 ? (
+                  <tr>
+                    <td>Floor Surcharge</td>
+                    <td className="amt">{amt(calc.floorChargeTotal)}</td>
+                  </tr>
+                ) : null}
                 {calc.discountAmount > 0 ? (
                   <tr><td>Discount</td><td className="amt">{amt(calc.discountAmount)}</td></tr>
                 ) : null}

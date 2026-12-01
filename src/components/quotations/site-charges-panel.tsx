@@ -5,7 +5,11 @@ import type { QuotationPayload } from "@/lib/quotations/validations";
 import { Input } from "@/components/ui/input";
 import {
   FLOOR_RATE_DEFAULTS,
+  HEIGHT_QTY_PRESETS,
+  HEIGHT_RATE_PRESETS,
+  HEIGHT_UNIT_PRESETS,
   calcFloorLine,
+  calcHeightLine,
 } from "@/lib/quotations/site-charges";
 import { inr } from "@/lib/quotations/format";
 import { cn } from "@/lib/utils";
@@ -81,12 +85,125 @@ export function SiteChargesPanel({
   setValue: UseFormSetValue<QuotationPayload>;
 }) {
   const siteCharges = watch("siteCharges");
+  const height = siteCharges?.height;
   const floors = siteCharges?.floors;
 
+  const heightLine = height ? calcHeightLine(height) : null;
   const floorLine = floors ? calcFloorLine(floors) : null;
 
   return (
     <div className="space-y-4">
+      <Toggle
+        checked={Boolean(height?.enabled)}
+        onChange={(v) => setValue("siteCharges.height.enabled", v)}
+        label="Extra height costing"
+        description="Charge for ladder / lift access above standard height (e.g. ₹10,000)"
+      />
+
+      {height?.enabled && (
+        <div className="space-y-4 rounded-xl border border-amber-100 bg-amber-50/40 p-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-amber-800/80">Height quantity</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {HEIGHT_QTY_PRESETS.map((q) => (
+                <Chip
+                  key={q}
+                  active={height.quantity === q}
+                  onClick={() => setValue("siteCharges.height.quantity", q)}
+                >
+                  {q} {height.unit}
+                </Chip>
+              ))}
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <span className="text-xs text-slate-500">Custom</span>
+              <Input
+                type="number"
+                min={0}
+                step="0.5"
+                inputMode="decimal"
+                value={height.quantity || ""}
+                onChange={(e) => setValue("siteCharges.height.quantity", Number(e.target.value) || 0)}
+                className="max-w-[88px] min-h-9"
+              />
+            </div>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-amber-800/80">Unit</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {HEIGHT_UNIT_PRESETS.map((u) => (
+                <Chip key={u} active={height.unit === u} onClick={() => setValue("siteCharges.height.unit", u)}>
+                  {u}
+                </Chip>
+              ))}
+            </div>
+            <Input
+              value={height.unit}
+              onChange={(e) => setValue("siteCharges.height.unit", e.target.value)}
+              placeholder="Custom unit"
+              className="mt-2 max-w-[120px] min-h-9"
+            />
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-amber-800/80">Rate per unit (₹)</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {HEIGHT_RATE_PRESETS.map((r) => (
+                <Chip
+                  key={r}
+                  active={height.ratePerUnit === r}
+                  onClick={() => setValue("siteCharges.height.ratePerUnit", r)}
+                >
+                  ₹{r}
+                </Chip>
+              ))}
+              <Chip
+                active={height.ratePerUnit === 10000 && height.quantity === 1}
+                onClick={() => {
+                  setValue("siteCharges.height.quantity", 1);
+                  setValue("siteCharges.height.unit", "lot");
+                  setValue("siteCharges.height.ratePerUnit", 10000);
+                }}
+              >
+                ₹10,000 flat
+              </Chip>
+            </div>
+            <Input
+              type="number"
+              min={0}
+              step="1"
+              inputMode="decimal"
+              value={height.ratePerUnit || ""}
+              onChange={(e) => setValue("siteCharges.height.ratePerUnit", Number(e.target.value) || 0)}
+              className="mt-2 max-w-[140px] min-h-9"
+              placeholder="Custom rate"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:max-w-xs">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-500">GST %</label>
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                value={height.gstPercent || ""}
+                onChange={(e) => setValue("siteCharges.height.gstPercent", Number(e.target.value) || 0)}
+                className="min-h-9"
+              />
+            </div>
+            {heightLine && (
+              <div className="flex flex-col justify-end rounded-lg border border-amber-200 bg-white px-3 py-2">
+                <p className="text-[11px] text-slate-400">Extra height (excl. GST)</p>
+                <p className="font-semibold text-amber-900">{inr(heightLine.subtotal)}</p>
+                <p className="text-[11px] text-slate-500">Incl. GST: {inr(heightLine.total)}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       <Toggle
         checked={Boolean(floors?.enabled)}
         onChange={(v) => setValue("siteCharges.floors.enabled", v)}
@@ -169,11 +286,20 @@ export function SiteChargesPanel({
         </div>
       )}
 
-      {floorLine && (
+      {(heightLine || floorLine) && (
         <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
           <p className="font-medium text-slate-700">Site surcharges summary</p>
           <ul className="mt-2 space-y-1 text-slate-600">
-            <li>{floorLine.label} — {inr(floorLine.total)}</li>
+            {heightLine && (
+              <li>
+                {heightLine.label} — {inr(heightLine.subtotal)} excl. GST ({inr(heightLine.total)} incl.)
+              </li>
+            )}
+            {floorLine && (
+              <li>
+                {floorLine.label} — {inr(floorLine.total)}
+              </li>
+            )}
           </ul>
         </div>
       )}

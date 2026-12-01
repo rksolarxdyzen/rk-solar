@@ -22,9 +22,14 @@ export function AdLandingPage() {
 
         <div className="relative z-10 mx-auto max-w-6xl px-5 pb-10 pt-6 sm:px-8 sm:pb-14 sm:pt-8 lg:px-10 lg:pb-16">
           <header className="flex items-center justify-between gap-4">
-            <p className="text-xl font-bold tracking-normal text-white sm:text-2xl">
-              {ADS_LANDING.brand}
-            </p>
+            <div className="rounded-xl bg-white/95 px-3 py-2 shadow-sm">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ADS_LANDING.logo}
+                alt={ADS_LANDING.brand}
+                className="h-12 w-auto max-w-[11rem] object-contain sm:h-14 sm:max-w-[14rem]"
+              />
+            </div>
             {phone ? (
               <a
                 href={`tel:${phone.replace(/\s+/g, "")}`}
@@ -107,7 +112,15 @@ export function AdLandingPage() {
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-8 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
-          <p className="font-semibold text-[#3158a6]">{ADS_LANDING.brand}</p>
+          <div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={ADS_LANDING.logo}
+              alt={ADS_LANDING.brand}
+              className="h-10 w-auto max-w-[10rem] object-contain"
+            />
+            <p className="mt-1 text-xs text-slate-500">{ADS_LANDING.marketingTagline}</p>
+          </div>
           <p>{ADS_LANDING.poweredBy}</p>
         </div>
       </footer>

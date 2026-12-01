@@ -11,6 +11,7 @@ import { LeadNameAutocomplete } from "@/components/quotations/lead-name-autocomp
 import type { QuoteLeadOption } from "@/components/quotations/quote-customer-picker";
 import type { QuoteTier } from "@/components/quotations/quote-tier-toggle";
 import { SystemDetailsPanel } from "@/components/quotations/system-details-panel";
+import { SiteChargesPanel } from "@/components/quotations/site-charges-panel";
 import { OtherItemsPanel } from "@/components/quotations/other-items-panel";
 import { calcQuotationTotals, calcItemTotals } from "@/lib/quotations/quote-math";
 import { defaultSiteCharges } from "@/lib/quotations/site-charges";
@@ -423,12 +424,7 @@ export function QuotationBuilderForm({
         : null
     );
 
-    const base = defaultSiteCharges();
-    const floors = defaultValues?.siteCharges?.floors ?? siteCharges?.floors ?? base.floors;
-    setValue("siteCharges", {
-      height: { ...base.height, enabled: false, quantity: 0 },
-      floors,
-    });
+    // Keep siteCharges as edited (extra height / floors). Do not wipe height here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     systemLineItems,
@@ -925,6 +921,11 @@ export function QuotationBuilderForm({
               </div>
             )}
 
+            <div className="mt-6 border-t border-slate-100 pt-5">
+              <p className="mb-3 text-sm font-semibold text-slate-800">Site surcharges</p>
+              <SiteChargesPanel watch={watch} setValue={setValue} />
+            </div>
+
             {errors.items && (
               <p className="mt-3 text-xs text-red-600">
                 {isCommercial
@@ -1065,6 +1066,15 @@ export function QuotationBuilderForm({
                     <span>{inr(otherTotals.total)}</span>
                   </div>
                 )}
+                {(totals.siteLines ?? []).map((line) => (
+                  <div key={line.key} className="flex justify-between">
+                    <span className="text-slate-500">
+                      {line.key === "height" ? "Extra height" : "Floor surcharge"}
+                      {line.key === "height" ? " (incl. GST)" : ""}
+                    </span>
+                    <span>{inr(line.total)}</span>
+                  </div>
+                ))}
                 {isCommercial && gedaChargeAmount > 0 && (
                   <div className="flex justify-between">
                     <span className="text-slate-500">GEDA charges</span>

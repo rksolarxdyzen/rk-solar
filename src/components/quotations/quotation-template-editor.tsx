@@ -757,7 +757,7 @@ export function QuotationTemplateEditor({ initial, company, bankDefaults, canEdi
                 onReset={() => setField("logoUrl", cloneDefaultSolarTemplate().logoUrl)}
                 disabled={!canEdit}
                 pending={pending}
-                placeholder="Optional logo URL (leave blank for text wordmark)"
+                placeholder="Optional override URL (blank = default RK Bhabhor logo)"
                 previewClass="h-16 w-auto max-w-full object-contain bg-white p-2"
               />
 

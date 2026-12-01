@@ -147,7 +147,7 @@ export function AppShell({
         <header className="sticky top-0 z-40 overflow-visible border-b border-[var(--border)] bg-white/95 backdrop-blur">
           <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 overflow-visible px-4 sm:px-6">
             <SoftLink href="/" aria-label="RK Bhabhor — Home">
-              <BrandMark />
+              <BrandMark variant="horizontal" imageClassName="h-9 sm:h-10" />
             </SoftLink>
             <div className="relative z-[45] flex items-center gap-2 overflow-visible sm:gap-3">
               <SyncIndicator />

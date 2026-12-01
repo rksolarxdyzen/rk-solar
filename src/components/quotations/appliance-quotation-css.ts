@@ -97,12 +97,12 @@ ${NON_SOLAR_COVER_CSS}
   line-height: 1.05;
 }
 .aq-page-logo {
-  height: 40px;
+  height: 48px;
   width: auto;
-  max-width: 140px;
+  max-width: 160px;
   object-fit: contain;
   object-position: right center;
-  opacity: 0.92;
+  opacity: 0.96;
 }
 .aq-lead {
   margin: 0 0 16px;

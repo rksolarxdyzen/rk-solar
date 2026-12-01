@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { signInAds } from "@/actions/ads-auth";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { BRAND } from "@/lib/brand";
 
 export default function AdsLoginPage() {
@@ -23,14 +24,15 @@ export default function AdsLoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[linear-gradient(160deg,#E8F0FA_0%,#ffffff_45%,#fff4eb_100%)] px-5 py-12">
       <div className="w-full max-w-md rounded-2xl border border-slate-200/80 bg-white p-8 shadow-lg">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#3158a6]">
+        <BrandMark imageClassName="h-16 w-auto max-w-[12rem]" />
+        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-[#3158a6]">
           Ad enquiries only
         </p>
-        <h1 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold text-[#1e3970]">
-          {BRAND.name}
+        <h1 className="mt-1 font-[family-name:var(--font-display)] text-xl font-semibold text-[#1e3970]">
+          Sign in to {BRAND.name}
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Sign in to review landing-page submissions and export CSV.
+          Review landing-page submissions and export CSV.
         </p>
 
         {error ? (

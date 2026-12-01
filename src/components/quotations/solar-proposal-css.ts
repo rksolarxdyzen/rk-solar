@@ -80,7 +80,7 @@ export const SOLAR_PROPOSAL_CSS = `
   color: var(--sp-navy);
   line-height: 1.05;
 }
-.sp-page-logo { height: 40px; width: auto; max-width: 140px; object-fit: contain; object-position: right center; opacity: .92; }
+.sp-page-logo { height: 48px; width: auto; max-width: 160px; object-fit: contain; object-position: right center; opacity: .96; }
 .sp-subhead {
   margin: 0 0 10px;
   font-family: Outfit, "DM Sans", "Noto Sans", sans-serif;
@@ -122,10 +122,10 @@ export const SOLAR_PROPOSAL_CSS = `
   position: absolute !important;
   z-index: 5;
   left: 5.7%;
-  top: 4.3%;
-  width: 36.7%;
+  top: 3.2%;
+  width: 28%;
   height: auto;
-  max-height: 12%;
+  max-height: 14%;
   object-fit: contain;
   object-position: left top;
   display: block;

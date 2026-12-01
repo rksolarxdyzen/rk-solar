@@ -1,6 +1,11 @@
 import type { SolarProposalTemplate } from "@/lib/quotations/quotation-template";
 import type { QuotationBankAccount } from "@/lib/quotations/bank-accounts";
 import { resolveQuotationSubsidyBreakdown } from "@/lib/quotations/subsidy";
+import {
+  calcFloorLine,
+  calcHeightLine,
+  normalizeSiteCharges,
+} from "@/lib/quotations/site-charges";
 
 export type ProposalLineItem = {
   item_name_snapshot: string;
@@ -275,6 +280,15 @@ export function calculateSolarProposal(data: ProposalInput, template: SolarPropo
   );
   const systemPackageTotal = Math.max(0, listSystemCost - discountAmt);
 
+  const siteCharges = normalizeSiteCharges(data.siteCharges);
+  const heightLine = calcHeightLine(siteCharges.height);
+  const floorLine = calcFloorLine(siteCharges.floors);
+  const heightChargeSubtotal = heightLine?.subtotal ?? 0;
+  const heightChargeTotal = heightLine?.total ?? 0;
+  const floorChargeSubtotal = floorLine?.subtotal ?? 0;
+  const floorChargeTotal = floorLine?.total ?? 0;
+  const siteChargesTotal = heightChargeTotal + floorChargeTotal;
+
   const pr = template.performanceRatio / 100;
   const systemPrice = data.taxableTotal;
   const gstAmt = data.gstTotal;
@@ -295,7 +309,7 @@ export function calculateSolarProposal(data: ProposalInput, template: SolarPropo
   });
   const sub = subsidyBreakdown.total;
 
-  const payableBeforeSubsidy = systemPackageTotal + add + nm;
+  const payableBeforeSubsidy = systemPackageTotal + add + nm + siteChargesTotal;
   const totalCost = payableBeforeSubsidy - sub;
 
   const annualGen = capacityKw * template.yieldPerKw * pr;
@@ -369,7 +383,11 @@ export function calculateSolarProposal(data: ProposalInput, template: SolarPropo
     systemPackageTotal,
     listSystemCost,
     discountAmount: discountAmt,
-    heightChargeSubtotal: 0,
+    heightChargeSubtotal,
+    heightChargeTotal,
+    floorChargeSubtotal,
+    floorChargeTotal,
+    siteChargesTotal,
     systemPrice,
     gstAmt,
     gstPct,

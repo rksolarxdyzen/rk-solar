@@ -77,7 +77,7 @@ export function PortalDashboard({
     <div className="mx-auto w-full max-w-lg space-y-4">
       <header className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
         <div className="border-b border-[var(--border-light)] pb-4">
-          <BrandMark imageClassName="w-56 sm:w-64" />
+          <BrandMark variant="horizontal" imageClassName="h-10 sm:h-12" />
         </div>
         <h1 className="mt-4 text-2xl font-bold text-[var(--text-dark)]">{lead.name}</h1>
         <p className="mt-1 text-sm text-[var(--text-muted)]">
