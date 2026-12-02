@@ -9,7 +9,16 @@ import {
   isPremiumSolarQuote,
   quoteTemplateDisplayLabel,
 } from "@/lib/quotations/types";
+import { buildWhatsAppHref, whatsappDigits } from "@/lib/domain/portal";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
+
+function quotationWhatsAppHref(phone: string | null | undefined): string | null {
+  const raw = phone?.trim() ?? "";
+  if (!raw) return null;
+  const digits = whatsappDigits(raw);
+  if (digits.length < 10) return null;
+  return buildWhatsAppHref(raw);
+}
 
 type QuoteRow = {
   id: string;
@@ -110,11 +119,14 @@ export function QuotationsList({
               {tab === "all" && <th className="px-3 py-2">Template</th>}
               <th className="px-3 py-2">Date</th>
               <th className="px-3 py-2 text-right">Total</th>
+              <th className="w-16 px-3 py-2" aria-label="WhatsApp" />
               {canDelete && <th className="w-12 px-3 py-2" aria-label="Actions" />}
             </tr>
           </thead>
           <tbody>
-            {filtered.map((q) => (
+            {filtered.map((q) => {
+              const waHref = quotationWhatsAppHref(q.customer_phone);
+              return (
               <tr key={q.id} className="border-b border-[var(--border-light)]">
                 <td className="px-3 py-2">
                   <SoftLink
@@ -138,6 +150,27 @@ export function QuotationsList({
                 <td className="px-3 py-2 text-right font-semibold">
                   {formatCurrency(Number(q.grand_total))}
                 </td>
+                <td className="px-2 py-1 text-right">
+                  {waHref ? (
+                    <a
+                      href={waHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Open WhatsApp chat"
+                      className="inline-flex items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      WA
+                    </a>
+                  ) : (
+                    <span
+                      title="No customer phone"
+                      className="inline-flex cursor-not-allowed items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-muted)] opacity-60"
+                    >
+                      WA
+                    </span>
+                  )}
+                </td>
                 {canDelete && (
                   <td className="px-2 py-1 text-right">
                     <DeleteQuotationButton
@@ -149,11 +182,12 @@ export function QuotationsList({
                   </td>
                 )}
               </tr>
-            ))}
+              );
+            })}
             {filtered.length === 0 && (
               <tr>
                 <td
-                  colSpan={(tab === "all" ? 5 : 4) + (canDelete ? 1 : 0)}
+                  colSpan={(tab === "all" ? 6 : 5) + (canDelete ? 1 : 0)}
                   className="px-3 py-10 text-center text-[var(--text-muted)]"
                 >
                   {tab === "solar"

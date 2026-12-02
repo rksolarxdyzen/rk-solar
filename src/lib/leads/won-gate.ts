@@ -29,11 +29,17 @@ export type WonClosingPayload = {
   panelName: string;
   panelQuantity: number;
   inverterCompany: string;
+  /** Optional size label from quotation (display / snapshot). */
+  inverterSizeLabel?: string | null;
   /** Snapshot from selected quote when known; not required in UI. */
   systemSizeKw?: number | null;
   tokenAmount: number;
   preDispatchAmount: number;
   finalAmount: number;
+  /** Tick at Won to create a pending payment for Accounts. */
+  tokenReceived?: boolean;
+  preDispatchReceived?: boolean;
+  finalReceived?: boolean;
   acceptedQuotationId?: string | null;
   /** Electricity / GEB consumer number — required at Won. */
   consumerNumber: string;

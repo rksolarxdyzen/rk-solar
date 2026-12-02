@@ -16,6 +16,11 @@ const submitSchema = z.object({
   notes: z.string().optional().nullable(),
   fileUrl: z.string().min(8, "Upload a feasibility report (PDF or image)"),
   storagePath: z.string().optional().nullable(),
+  consumerNumber: z
+    .string()
+    .trim()
+    .min(3, "Consumer number is required")
+    .max(80),
 });
 
 async function canUpload(profile: { id: string; role: string }) {
@@ -166,6 +171,7 @@ export async function submitFeasibilityReport(input: z.infer<typeof submitSchema
   }
 
   const now = new Date().toISOString();
+  const consumerNumber = parsed.consumerNumber.trim();
   const row = {
     company_id: profile.company_id,
     lead_id: lead.id,
@@ -173,6 +179,7 @@ export async function submitFeasibilityReport(input: z.infer<typeof submitSchema
     notes: parsed.notes ?? null,
     file_url: parsed.fileUrl,
     storage_path: storagePath,
+    consumer_number: consumerNumber,
     status: "approved" as const,
     uploaded_by: profile.id,
     approved_by: profile.id,
@@ -201,6 +208,11 @@ export async function submitFeasibilityReport(input: z.infer<typeof submitSchema
       .select("*")
       .single();
     if (retry.error || !retry.data) {
+      if (/consumer_number/i.test(retry.error?.message ?? "")) {
+        throw new Error(
+          "Database is missing feasibility consumer_number. Run supabase/migrations/091_feasibility_consumer_number.sql."
+        );
+      }
       throw new Error(retry.error?.message ?? "Could not save file — retry");
     }
     return retry.data as FeasibilityReport;
@@ -214,6 +226,7 @@ export async function submitFeasibilityReport(input: z.infer<typeof submitSchema
         notes: row.notes,
         file_url: row.file_url,
         storage_path: row.storage_path,
+        consumer_number: row.consumer_number,
         status: row.status,
         uploaded_by: row.uploaded_by,
         approved_by: row.approved_by,
@@ -225,6 +238,11 @@ export async function submitFeasibilityReport(input: z.infer<typeof submitSchema
       .single();
 
     if (error) {
+      if (/consumer_number/i.test(error.message)) {
+        throw new Error(
+          "Database is missing feasibility consumer_number. Run supabase/migrations/091_feasibility_consumer_number.sql."
+        );
+      }
       if (/storage_path/i.test(error.message)) {
         const fallback = await supabase
           .from("feasibility_reports")
@@ -232,6 +250,7 @@ export async function submitFeasibilityReport(input: z.infer<typeof submitSchema
             title: row.title,
             notes: row.notes,
             file_url: row.file_url,
+            consumer_number: row.consumer_number,
             status: row.status,
             uploaded_by: row.uploaded_by,
             approved_by: row.approved_by,
@@ -263,6 +282,11 @@ export async function submitFeasibilityReport(input: z.infer<typeof submitSchema
       .single();
 
     if (error) {
+      if (/consumer_number/i.test(error.message)) {
+        throw new Error(
+          "Database is missing feasibility consumer_number. Run supabase/migrations/091_feasibility_consumer_number.sql."
+        );
+      }
       if (/storage_path/i.test(error.message)) {
         const inserted = await insertWithoutStoragePath();
         reportId = inserted.id;
@@ -280,7 +304,7 @@ export async function submitFeasibilityReport(input: z.infer<typeof submitSchema
 
   await supabase
     .from("leads")
-    .update({ feasibility_approved: true })
+    .update({ feasibility_approved: true, consumer_number: consumerNumber })
     .eq("id", lead.id);
 
   await advanceTokenGatesIfReady(profile.company_id, lead.id, profile.id);
@@ -292,7 +316,11 @@ export async function submitFeasibilityReport(input: z.infer<typeof submitSchema
     eventType: replacing ? "feasibility_replaced" : "feasibility_submitted",
     entityType: "feasibility_report",
     entityId: reportId,
-    metadata: { title: parsed.title, auto_approved: true },
+    metadata: {
+      title: parsed.title,
+      auto_approved: true,
+      consumer_number: consumerNumber,
+    },
   });
 
   revalidateDocs(lead.id);

@@ -31,6 +31,7 @@ export function FeasibilityPanel({
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState("Grid Feasibility Report");
   const [notes, setNotes] = useState("");
+  const [consumerNumber, setConsumerNumber] = useState(lead.consumer_number ?? "");
   const [fileUrl, setFileUrl] = useState("");
   const [storagePath, setStoragePath] = useState<string | null>(null);
 
@@ -83,6 +84,11 @@ export function FeasibilityPanel({
               {formatDateTime(r.created_at)}
             </p>
             {r.notes && <p className="mt-1 text-xs">{r.notes}</p>}
+            {r.consumer_number && (
+              <p className="mt-1 text-xs text-[var(--text-body)]">
+                Consumer #: <span className="font-semibold">{r.consumer_number}</span>
+              </p>
+            )}
             {r.file_url && (
               <a
                 href={r.file_url}
@@ -109,12 +115,16 @@ export function FeasibilityPanel({
             startTransition(async () => {
               try {
                 if (!fileUrl) throw new Error("Upload a feasibility report (PDF or image)");
+                if (!consumerNumber.trim() || consumerNumber.trim().length < 3) {
+                  throw new Error("Enter the electricity consumer number");
+                }
                 await submitFeasibilityReport({
                   leadId: lead.id,
                   title: title || "Grid Feasibility Report",
                   notes: notes || null,
                   fileUrl,
                   storagePath,
+                  consumerNumber: consumerNumber.trim(),
                 });
                 setNotes("");
                 setFileUrl("");
@@ -133,6 +143,19 @@ export function FeasibilityPanel({
           <div>
             <Label>Title</Label>
             <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+          </div>
+          <div>
+            <Label htmlFor="feasibility-consumer">Consumer number</Label>
+            <Input
+              id="feasibility-consumer"
+              value={consumerNumber}
+              onChange={(e) => setConsumerNumber(e.target.value)}
+              placeholder="Electricity / GEB consumer number"
+              required
+            />
+            <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+              Saved on the feasibility report and copied to the customer for Confirm Won.
+            </p>
           </div>
           <div className="space-y-2">
             <Label>Feasibility file</Label>

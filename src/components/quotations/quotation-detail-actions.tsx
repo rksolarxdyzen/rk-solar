@@ -4,7 +4,16 @@ import Link from "next/link";
 import { SoftLink } from "@/components/local-first/soft-link";
 import type { QuotationRow } from "@/lib/quotations/types";
 import { quoteTemplateDisplayLabel } from "@/lib/quotations/types";
+import { buildWhatsAppHref, whatsappDigits } from "@/lib/domain/portal";
 import { formatCurrency, formatDate } from "@/lib/utils";
+
+function quotationWhatsAppHref(phone: string | null | undefined): string | null {
+  const raw = phone?.trim() ?? "";
+  if (!raw) return null;
+  const digits = whatsappDigits(raw);
+  if (digits.length < 10) return null;
+  return buildWhatsAppHref(raw);
+}
 
 export function QuotationDetailActions({
   quote,
@@ -13,6 +22,8 @@ export function QuotationDetailActions({
   onMutated?: () => void;
   disableMutations?: boolean;
 }) {
+  const waHref = quotationWhatsAppHref(quote.customer_phone);
+
   return (
     <div className="flex flex-wrap gap-2">
       <SoftLink
@@ -33,6 +44,23 @@ export function QuotationDetailActions({
       >
         Print / PDF
       </Link>
+      {waHref ? (
+        <a
+          href={waHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
+        >
+          WhatsApp
+        </a>
+      ) : (
+        <span
+          title="Add a customer phone on the quotation to open WhatsApp"
+          className="inline-flex cursor-not-allowed items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] px-4 py-2 text-sm font-semibold text-[var(--text-muted)] opacity-70"
+        >
+          WhatsApp
+        </span>
+      )}
     </div>
   );
 }

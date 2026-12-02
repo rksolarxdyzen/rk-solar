@@ -1,14 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import {
-  listServiceEngineers,
-  listServiceTickets,
-} from "@/actions/tickets";
+import { listServiceEngineers } from "@/actions/tickets";
 import { MaintenanceWorkspace } from "@/components/maintenance/maintenance-workspace";
 import { useLocalFirstSession } from "@/components/local-first/local-first-session";
 import { hasAuth, roleIn } from "@/lib/local-first/access";
-import { customersOptions } from "@/lib/local-first/queries";
+import { customersOptions, maintenanceOptions } from "@/lib/local-first/queries";
 
 export default function MaintenancePage() {
   const { profile, authorities, companyId } = useLocalFirstSession();
@@ -33,19 +30,20 @@ export default function MaintenancePage() {
     hasAuth(authorities, "enqueue_cleaning_reminders");
 
   const ticketsQ = useQuery({
-    queryKey: ["rk", "maintenance", companyId] as const,
-    queryFn: () => listServiceTickets(),
-    enabled: canView,
+    ...maintenanceOptions(companyId),
+    enabled: Boolean(canView && companyId),
     retry: false,
   });
   const engineersQ = useQuery({
     queryKey: ["rk", "maintenance-engineers", companyId] as const,
     queryFn: () => listServiceEngineers(),
-    enabled: canView && canForceAssign,
+    enabled: Boolean(canView && canForceAssign && companyId),
+    retry: false,
   });
   const customersQ = useQuery({
     ...customersOptions(companyId, null),
-    enabled: canView && !ticketsQ.isError,
+    enabled: Boolean(canView && companyId && !ticketsQ.isError),
+    retry: false,
   });
 
   if (!canView) {
@@ -62,9 +60,7 @@ export default function MaintenancePage() {
         ? ticketsQ.error.message
         : String(ticketsQ.error);
     if (
-      message.includes("service_tickets") ||
-      message.includes("schema cache") ||
-      message.includes("does not exist")
+      /service_tickets|schema cache|does not exist|relation/i.test(message)
     ) {
       return (
         <div className="rounded-xl border border-[var(--error)]/30 bg-[var(--error-light)] p-6 text-sm text-[var(--text-dark)]">
@@ -87,6 +83,13 @@ export default function MaintenancePage() {
       <div className="rounded-xl border border-[var(--error)]/30 bg-[var(--error-light)] p-6 text-sm text-[var(--text-dark)]">
         <p className="font-semibold">Couldn’t load service tickets</p>
         <p className="mt-2 text-[var(--text-body)]">{message}</p>
+        <button
+          type="button"
+          className="mt-4 rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm font-semibold"
+          onClick={() => void ticketsQ.refetch()}
+        >
+          Retry
+        </button>
       </div>
     );
   }
@@ -94,6 +97,10 @@ export default function MaintenancePage() {
   if (ticketsQ.isPending && !ticketsQ.data) {
     return <div className="min-h-[40vh]" aria-busy="true" />;
   }
+
+  const customerRows = Array.isArray(customersQ.data?.customers)
+    ? customersQ.data.customers
+    : [];
 
   return (
     <MaintenanceWorkspace
@@ -103,7 +110,7 @@ export default function MaintenancePage() {
         >[0]["tickets"]
       }
       engineers={engineersQ.data ?? []}
-      customers={(customersQ.data?.customers ?? []).map((c) => ({
+      customers={customerRows.map((c) => ({
         id: c.id,
         name: c.name,
         phone: c.phone,

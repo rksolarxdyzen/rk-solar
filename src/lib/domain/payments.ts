@@ -68,6 +68,7 @@ export type FeasibilityReport = {
   notes: string | null;
   file_url: string | null;
   storage_path?: string | null;
+  consumer_number?: string | null;
   status: "submitted" | "approved" | "rejected";
   uploaded_by: string | null;
   approved_by: string | null;

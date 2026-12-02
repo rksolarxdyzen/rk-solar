@@ -102,27 +102,39 @@ class RkPageErrorBoundary extends Component<
   render() {
     if (this.state.error) {
       const message = this.state.error.message?.slice(0, 240);
+      const onService = this.props.resetKey.startsWith("/maintenance");
       return (
         <div className="mx-auto max-w-lg space-y-4 rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-[var(--text-dark)]">
-            Something went wrong
+            {onService ? "Service couldn’t load" : "Something went wrong"}
           </h2>
           <p className="text-sm text-[var(--text-body)]">
-            This screen failed to render. Try again, or open another page from
-            the menu.
+            {onService
+              ? "The Service screen failed to render. Try again, or open Customers from the menu and return to Service."
+              : "This screen failed to render. Try again, or open another page from the menu."}
           </p>
           {message ? (
             <p className="break-all rounded-lg bg-[var(--bg)] px-3 py-2 font-mono text-xs text-[var(--text-muted)]">
               {message}
             </p>
           ) : null}
-          <button
-            type="button"
-            className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white"
-            onClick={() => this.setState({ error: null })}
-          >
-            Try again
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white"
+              onClick={() => this.setState({ error: null })}
+            >
+              Try again
+            </button>
+            {onService ? (
+              <a
+                href="/customers"
+                className="rounded-lg border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--text-body)]"
+              >
+                Back to Customers
+              </a>
+            ) : null}
+          </div>
         </div>
       );
     }

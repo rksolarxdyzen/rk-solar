@@ -30,10 +30,14 @@ type WonFormState = {
   panelName: string;
   panelQuantity: number;
   inverterCompany: string;
+  inverterSizeLabel: string;
   systemSizeKw: number;
   tokenAmount: number;
   preDispatchAmount: number;
   finalAmount: number;
+  tokenReceived: boolean;
+  preDispatchReceived: boolean;
+  finalReceived: boolean;
   acceptedQuotationId: string;
   consumerNumber: string;
   companyBearsSubsidy: boolean;
@@ -43,10 +47,14 @@ const EMPTY_FORM: WonFormState = {
   panelName: "",
   panelQuantity: 1,
   inverterCompany: "",
+  inverterSizeLabel: "",
   systemSizeKw: 0,
   tokenAmount: 0,
   preDispatchAmount: 0,
   finalAmount: 0,
+  tokenReceived: false,
+  preDispatchReceived: false,
+  finalReceived: false,
   acceptedQuotationId: "",
   consumerNumber: "",
   companyBearsSubsidy: false,
@@ -96,10 +104,14 @@ export function MoveToWonButton({
           panelName: data.defaults.panelName,
           panelQuantity: data.defaults.panelQuantity,
           inverterCompany: data.defaults.inverterCompany,
+          inverterSizeLabel: data.defaults.inverterSizeLabel ?? "",
           systemSizeKw: data.defaults.systemSizeKw,
           tokenAmount: data.defaults.tokenAmount,
           preDispatchAmount: data.defaults.preDispatchAmount,
           finalAmount: data.defaults.finalAmount,
+          tokenReceived: false,
+          preDispatchReceived: false,
+          finalReceived: false,
           acceptedQuotationId: data.defaults.acceptedQuotationId ?? "",
           consumerNumber: data.defaults.consumerNumber ?? "",
           companyBearsSubsidy: Boolean(data.defaults.companyBearsSubsidy),
@@ -139,6 +151,8 @@ export function MoveToWonButton({
       panelName: panelLabelFromQuote(quote) || f.panelName,
       panelQuantity: quote.panel_count || f.panelQuantity,
       systemSizeKw: quote.system_size_kw || f.systemSizeKw,
+      inverterCompany: quote.inverter_type_name?.trim() || f.inverterCompany,
+      inverterSizeLabel: quote.inverter_size_label?.trim() || "",
       finalAmount:
         f.tokenAmount === 0 && f.preDispatchAmount === 0
           ? quote.grand_total ?? f.finalAmount
@@ -159,10 +173,14 @@ export function MoveToWonButton({
           panelName: form.panelName,
           panelQuantity: form.panelQuantity,
           inverterCompany: form.inverterCompany,
+          inverterSizeLabel: form.inverterSizeLabel || null,
           systemSizeKw: form.systemSizeKw > 0 ? form.systemSizeKw : null,
           tokenAmount: form.tokenAmount,
           preDispatchAmount: form.preDispatchAmount,
           finalAmount: form.finalAmount,
+          tokenReceived: form.tokenReceived,
+          preDispatchReceived: form.preDispatchReceived,
+          finalReceived: form.finalReceived,
           acceptedQuotationId: form.acceptedQuotationId || null,
           consumerNumber: form.consumerNumber,
           companyBearsSubsidy: form.companyBearsSubsidy,
@@ -351,7 +369,7 @@ export function MoveToWonButton({
                       }
                     />
                   </div>
-                  <div className="sm:col-span-2">
+                  <div>
                     <Label htmlFor="won-inverter">Inverter brand</Label>
                     <Input
                       id="won-inverter"
@@ -360,6 +378,17 @@ export function MoveToWonButton({
                         setForm((f) => ({ ...f, inverterCompany: e.target.value }))
                       }
                       placeholder="e.g. Polycab"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="won-inverter-size">Inverter size</Label>
+                    <Input
+                      id="won-inverter-size"
+                      value={form.inverterSizeLabel}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, inverterSizeLabel: e.target.value }))
+                      }
+                      placeholder="From quotation"
                     />
                   </div>
                 </div>
@@ -375,46 +404,37 @@ export function MoveToWonButton({
                   </p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <div>
-                    <Label htmlFor="won-token">Token</Label>
-                    <Input
-                      id="won-token"
-                      type="number"
-                      min={0}
-                      value={form.tokenAmount || ""}
-                      onChange={(e) =>
-                        setForm((f) => ({ ...f, tokenAmount: Number(e.target.value) || 0 }))
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="won-pre">Pre-dispatch</Label>
-                    <Input
-                      id="won-pre"
-                      type="number"
-                      min={0}
-                      value={form.preDispatchAmount || ""}
-                      onChange={(e) =>
-                        setForm((f) => ({
-                          ...f,
-                          preDispatchAmount: Number(e.target.value) || 0,
-                        }))
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="won-final">Final</Label>
-                    <Input
-                      id="won-final"
-                      type="number"
-                      min={0}
-                      value={form.finalAmount || ""}
-                      onChange={(e) =>
-                        setForm((f) => ({ ...f, finalAmount: Number(e.target.value) || 0 }))
-                      }
-                    />
-                  </div>
+                  <WonAmountField
+                    id="won-token"
+                    label="Token"
+                    amount={form.tokenAmount}
+                    received={form.tokenReceived}
+                    onAmount={(tokenAmount) => setForm((f) => ({ ...f, tokenAmount }))}
+                    onReceived={(tokenReceived) => setForm((f) => ({ ...f, tokenReceived }))}
+                  />
+                  <WonAmountField
+                    id="won-pre"
+                    label="Pre-dispatch"
+                    amount={form.preDispatchAmount}
+                    received={form.preDispatchReceived}
+                    onAmount={(preDispatchAmount) => setForm((f) => ({ ...f, preDispatchAmount }))}
+                    onReceived={(preDispatchReceived) =>
+                      setForm((f) => ({ ...f, preDispatchReceived }))
+                    }
+                  />
+                  <WonAmountField
+                    id="won-final"
+                    label="Final"
+                    amount={form.finalAmount}
+                    received={form.finalReceived}
+                    onAmount={(finalAmount) => setForm((f) => ({ ...f, finalAmount }))}
+                    onReceived={(finalReceived) => setForm((f) => ({ ...f, finalReceived }))}
+                  />
                 </div>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Tick <strong>Received</strong> to create a pending payment for Accounts to verify.
+                  Leave unticked to store the plan amount only.
+                </p>
               </section>
 
               <section className="space-y-3">
@@ -588,5 +608,43 @@ export function MoveToWonButton({
         </div>
       </Modal>
     </>
+  );
+}
+
+function WonAmountField({
+  id,
+  label,
+  amount,
+  received,
+  onAmount,
+  onReceived,
+}: {
+  id: string;
+  label: string;
+  amount: number;
+  received: boolean;
+  onAmount: (value: number) => void;
+  onReceived: (value: boolean) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        type="number"
+        min={0}
+        value={amount || ""}
+        onChange={(e) => onAmount(Number(e.target.value) || 0)}
+      />
+      <label className="flex items-center gap-2 text-xs font-medium text-[var(--text-body)]">
+        <input
+          type="checkbox"
+          className="h-4 w-4 accent-[var(--primary)]"
+          checked={received}
+          onChange={(e) => onReceived(e.target.checked)}
+        />
+        Received
+      </label>
+    </div>
   );
 }

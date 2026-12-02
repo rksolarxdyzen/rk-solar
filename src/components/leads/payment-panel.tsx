@@ -29,6 +29,7 @@ import {
   SettlementDiscountSummary,
   WonPlanSummary,
 } from "@/components/leads/payment-correction";
+import { PaymentReceiptButton, TaxInvoiceButton } from "@/components/payments/payment-doc-actions";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import type { LeadWithRelations } from "@/lib/domain/types";
 
@@ -211,6 +212,8 @@ export function PaymentPanel({
         }}
       />
 
+      <TaxInvoiceButton leadId={lead.id} canIssue={canRecord || canVerify} />
+
       <ul className="space-y-2 text-sm">
         {payments.map((p) => (
           <li
@@ -233,6 +236,13 @@ export function PaymentPanel({
                   </p>
                 )}
               </div>
+              {(canRecord || canVerify) && p.verification_status !== "rejected" && (
+                <PaymentReceiptButton
+                  paymentId={p.id}
+                  canIssue={canRecord || canVerify}
+                  verified={p.verification_status === "verified"}
+                />
+              )}
               {canVerify && p.verification_status === "pending" && (
                 <div className="flex min-w-[200px] flex-col gap-2">
                   <Input

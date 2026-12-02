@@ -41,6 +41,7 @@ import {
   checkWonClosingGate,
   type WonClosingPayload,
 } from "@/lib/leads/won-gate";
+import { assertPaymentWithinQuoteCap } from "@/lib/accounts/receivables-math";
 
 const sourceEnum = z.enum(LEAD_SOURCES as unknown as [LeadSource, ...LeadSource[]]);
 
@@ -54,10 +55,14 @@ const wonClosingSchema = z.object({
   panelName: z.string().trim().min(1, "Panel brand & capacity is required"),
   panelQuantity: z.coerce.number().int().min(1, "Panel quantity must be at least 1"),
   inverterCompany: z.string().trim().min(1, "Inverter brand is required"),
+  inverterSizeLabel: z.string().trim().optional().nullable(),
   systemSizeKw: z.coerce.number().min(0).optional().nullable(),
   tokenAmount: z.coerce.number().min(0),
   preDispatchAmount: z.coerce.number().min(0),
   finalAmount: z.coerce.number().min(0),
+  tokenReceived: z.boolean().optional().default(false),
+  preDispatchReceived: z.boolean().optional().default(false),
+  finalReceived: z.boolean().optional().default(false),
   acceptedQuotationId: z.string().uuid().optional().nullable(),
   consumerNumber: z.string().trim().min(3, "Consumer number is required"),
   companyBearsSubsidy: z.boolean(),
@@ -65,6 +70,131 @@ const wonClosingSchema = z.object({
   meterOwnership: meterOwnershipEnum.optional().nullable(),
   paymentPlan: paymentPlanEnum.optional().nullable(),
 });
+
+async function insertWonReceivedPayments(input: {
+  companyId: string;
+  leadId: string;
+  actorId: string;
+  quotationId: string | null;
+  tokenAmount: number;
+  preDispatchAmount: number;
+  finalAmount: number;
+  tokenReceived?: boolean;
+  preDispatchReceived?: boolean;
+  finalReceived?: boolean;
+}): Promise<Array<"token" | "pre_dispatch" | "final">> {
+  const milestones: Array<{
+    key: "token" | "pre_dispatch" | "final";
+    received: boolean;
+    amount: number;
+  }> = [
+    { key: "token", received: Boolean(input.tokenReceived), amount: input.tokenAmount },
+    {
+      key: "pre_dispatch",
+      received: Boolean(input.preDispatchReceived),
+      amount: input.preDispatchAmount,
+    },
+    { key: "final", received: Boolean(input.finalReceived), amount: input.finalAmount },
+  ];
+  const created: Array<"token" | "pre_dispatch" | "final"> = [];
+  const supabase = await createClient();
+  const paidAt = new Date().toISOString().slice(0, 10);
+
+  const incoming = milestones
+    .filter((row) => row.received)
+    .reduce((sum, row) => sum + row.amount, 0);
+  if (incoming > 0) {
+    let projectTotal: number | null = null;
+    if (input.quotationId) {
+      const { data: quote } = await supabase
+        .from("quotations")
+        .select("grand_total")
+        .eq("id", input.quotationId)
+        .eq("company_id", input.companyId)
+        .maybeSingle();
+      if (quote?.grand_total != null) projectTotal = Number(quote.grand_total);
+    }
+    if (projectTotal == null || !(projectTotal > 0)) {
+      const wonPlan = input.tokenAmount + input.preDispatchAmount + input.finalAmount;
+      if (wonPlan > 0) projectTotal = wonPlan;
+    }
+    const { data: existingPays } = await supabase
+      .from("payments")
+      .select("amount, verification_status, milestone")
+      .eq("lead_id", input.leadId);
+    const existingTotal = (existingPays ?? [])
+      .filter((p) => p.verification_status !== "rejected")
+      .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+    const replacing = (existingPays ?? [])
+      .filter(
+        (p) =>
+          p.verification_status !== "rejected" &&
+          milestones.some((m) => m.received && m.key === p.milestone)
+      )
+      .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+    const cap = assertPaymentWithinQuoteCap({
+      projectTotal,
+      existingNonRejectedTotal: existingTotal,
+      newAmount: incoming,
+      replacingAmount: replacing,
+    });
+    if (!cap.ok) throw new Error(cap.message);
+  }
+
+  for (const row of milestones) {
+    if (!row.received) continue;
+    if (!(row.amount > 0)) {
+      throw new Error(`Received requires a ${row.key.replace("_", " ")} amount greater than 0`);
+    }
+
+    const payload = {
+      company_id: input.companyId,
+      lead_id: input.leadId,
+      quotation_id: input.quotationId,
+      milestone: row.key,
+      amount: row.amount,
+      method: "other",
+      transaction_id: "WON-RECEIVED",
+      paid_at: paidAt,
+      notes: "Marked received when moving to Won",
+      verification_status: "pending" as const,
+      recorded_by: input.actorId,
+      verified_by: null,
+      verified_at: null,
+      rejection_reason: null,
+      bank_reference: null,
+    };
+
+    const { data: existing } = await supabase
+      .from("payments")
+      .select("id, verification_status")
+      .eq("lead_id", input.leadId)
+      .eq("milestone", row.key)
+      .maybeSingle();
+
+    if (existing?.verification_status === "verified") {
+      throw new Error(`A verified ${row.key.replace("_", " ")} payment already exists`);
+    }
+
+    const { error } = existing
+      ? await supabase.from("payments").update(payload).eq("id", existing.id)
+      : await supabase.from("payments").insert(payload);
+
+    if (error) throw new Error(error.message);
+    created.push(row.key);
+    await logAuditEvent({
+      companyId: input.companyId,
+      leadId: input.leadId,
+      actorId: input.actorId,
+      eventType: "payment_recorded",
+      entityType: "payment",
+      entityId: input.leadId,
+      metadata: { milestone: row.key, amount: row.amount, via: "won_received" },
+    });
+  }
+
+  return created;
+}
 
 const createLeadSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -555,7 +685,7 @@ export async function getWonGateContext(leadId: string) {
   const quotesQuery = supabase
     .from("quotations")
     .select(
-      "id, quotation_no, status, grand_total, subsidy, system_size_kw, panel_count, module_company_name, module_type_name, module_capacity_label, quote_date, updated_at"
+      "id, quotation_no, status, grand_total, subsidy, system_size_kw, panel_count, module_company_name, module_type_name, module_capacity_label, inverter_type_name, inverter_size_label, quote_date, updated_at"
     )
     .eq("company_id", profile.company_id)
     .order("updated_at", { ascending: false })
@@ -591,6 +721,8 @@ export async function getWonGateContext(leadId: string) {
     module_company_name: q.module_company_name,
     module_type_name: q.module_type_name,
     module_capacity_label: q.module_capacity_label,
+    inverter_type_name: (q as { inverter_type_name?: string | null }).inverter_type_name ?? null,
+    inverter_size_label: (q as { inverter_size_label?: string | null }).inverter_size_label ?? null,
     quote_date: q.quote_date ?? null,
   }));
 
@@ -610,7 +742,9 @@ export async function getWonGateContext(leadId: string) {
   const defaults = {
     panelName: lead.won_panel_name || panelFromQuote || "",
     panelQuantity: lead.won_panel_quantity || preferredQuote?.panel_count || 1,
-    inverterCompany: lead.won_inverter_company || "",
+    inverterCompany:
+      lead.won_inverter_company || preferredQuote?.inverter_type_name?.trim() || "",
+    inverterSizeLabel: preferredQuote?.inverter_size_label?.trim() || "",
     systemSizeKw:
       Number(lead.won_system_size_kw) ||
       Number(preferredQuote?.system_size_kw) ||
@@ -622,6 +756,9 @@ export async function getWonGateContext(leadId: string) {
     finalAmount:
       Number(lead.won_final_amount) ||
       (preferredQuote?.grand_total != null ? Number(preferredQuote.grand_total) : 0),
+    tokenReceived: false,
+    preDispatchReceived: false,
+    finalReceived: false,
     acceptedQuotationId: preferredQuote?.status === "accepted" ? preferredQuote.id : preferredQuote?.id ?? null,
     consumerNumber: lead.consumer_number?.trim() || "",
     companyBearsSubsidy: Boolean(lead.company_bears_subsidy),
@@ -801,12 +938,52 @@ export async function markLeadWon(leadId: string, payload?: WonClosingPayload) {
       acceptedQuotationId: parsed.data.acceptedQuotationId ?? null,
       paymentTotal:
         parsed.data.tokenAmount + parsed.data.preDispatchAmount + parsed.data.finalAmount,
+      received: {
+        token: parsed.data.tokenReceived,
+        preDispatch: parsed.data.preDispatchReceived,
+        final: parsed.data.finalReceived,
+      },
     },
   });
+
+  const receivedPayments = await insertWonReceivedPayments({
+    companyId: profile.company_id,
+    leadId,
+    actorId: profile.id,
+    quotationId: parsed.data.acceptedQuotationId ?? null,
+    tokenAmount: parsed.data.tokenAmount,
+    preDispatchAmount: parsed.data.preDispatchAmount,
+    finalAmount: parsed.data.finalAmount,
+    tokenReceived: parsed.data.tokenReceived,
+    preDispatchReceived: parsed.data.preDispatchReceived,
+    finalReceived: parsed.data.finalReceived,
+  });
+
+  if (receivedPayments.includes("token")) {
+    await supabase
+      .from("leads")
+      .update({ sales_stage: "token_pending_verification", token_verified: false })
+      .eq("id", leadId)
+      .eq("company_id", profile.company_id);
+    await logAuditEvent({
+      companyId: profile.company_id,
+      leadId,
+      actorId: profile.id,
+      eventType: "stage_change",
+      entityType: "lead",
+      entityId: leadId,
+      metadata: {
+        from: "quote_accepted",
+        to: "token_pending_verification",
+        via: "won_received_token",
+      },
+    });
+  }
 
   revalidatePath("/");
   revalidatePath("/pipeline");
   revalidatePath("/customers");
+  revalidatePath("/payments");
   revalidatePath("/portal");
   revalidatePath(`/leads/${leadId}`);
   return data;
