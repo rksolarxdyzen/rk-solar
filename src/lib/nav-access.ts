@@ -40,6 +40,16 @@ export function canAccessNavHref(href: string, ctx: NavAccessContext): boolean {
         ctx.role === "sales_manager" ||
         ctx.role === "sales_executive"
       );
+    case "/invoices":
+    case "/settings/invoices":
+      return (
+        has("view_invoices") ||
+        has("manage_invoices") ||
+        has("manage_settings") ||
+        ctx.role === "admin" ||
+        ctx.role === "accounts" ||
+        ctx.role === "sales_manager"
+      );
     case "/catalog":
       return (
         has("view_quotations") ||

@@ -29,9 +29,21 @@ export const AUTHORITIES = [
   },
   {
     key: "manage_settings",
-    label: "Manage quotation numbering settings",
-    description: "Change quotation number series and related company quote settings",
+    label: "Manage numbering settings",
+    description: "Change quotation and invoice number series and related company settings",
     group: "general" as const,
+  },
+  {
+    key: "view_invoices",
+    label: "View invoices",
+    description: "Open the Invoices list and view tax invoices",
+    group: "sales" as const,
+  },
+  {
+    key: "manage_invoices",
+    label: "Create & manage invoices",
+    description: "Create drafts, issue, void, and print tax invoices",
+    group: "sales" as const,
   },
   {
     key: "import_leads",
@@ -473,6 +485,12 @@ export const AUTHORITY_UI_SECTIONS: readonly AuthorityUiSectionDef[] = [
     ],
   },
   {
+    id: "invoices",
+    title: "Invoices",
+    hint: "/invoices · /settings/invoices",
+    keys: ["view_invoices", "manage_invoices"],
+  },
+  {
     id: "payments",
     title: "Payments",
     hint: "/payments ┬╖ /accounts/receivables",
@@ -672,6 +690,8 @@ export const DEFAULT_ROLE_AUTHORITIES: Record<string, AuthorityKey[]> = {
     "edit_quotation_pricing",
     "accept_quotations",
     "manage_catalog_items",
+    "view_invoices",
+    "manage_invoices",
     "record_payment",
     "view_payment_queues",
     "view_reports",
@@ -737,6 +757,8 @@ export const DEFAULT_ROLE_AUTHORITIES: Record<string, AuthorityKey[]> = {
   accounts: [
     "view_quotations",
     "view_all_quotations",
+    "view_invoices",
+    "manage_invoices",
     "record_payment",
     "verify_payment",
     "view_payment_queues",

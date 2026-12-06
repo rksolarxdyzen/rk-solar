@@ -81,6 +81,13 @@ export const NAV_ENTRIES: NavEntry[] = [
       { kind: "link", href: "/quotations", label: "Quotes", icon: FileText },
       {
         kind: "link",
+        href: "/invoices",
+        label: "Invoices",
+        icon: FileText,
+        match: ["/invoices", "/settings/invoices"],
+      },
+      {
+        kind: "link",
         href: "/inventory",
         label: "Inventory",
         icon: Package,
@@ -120,6 +127,13 @@ export const NAV_ENTRIES: NavEntry[] = [
       { kind: "link", href: "/lead-import", label: "Import", icon: Upload },
       { kind: "link", href: "/ingest", label: "Ingest", icon: Share2 },
       { kind: "link", href: "/catalog", label: "Catalogue", icon: Package },
+      {
+        kind: "link",
+        href: "/settings/invoices",
+        label: "Invoice settings",
+        icon: FileText,
+        match: ["/settings/invoices"],
+      },
       { kind: "link", href: "/team", label: "Team & Access", icon: UserCog },
       {
         kind: "link",
