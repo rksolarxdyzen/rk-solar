@@ -25,6 +25,7 @@ import {
 } from "@/lib/local-first/queueable-crm";
 import type { LeadWithRelations } from "@/lib/domain/types";
 import { SurveyCompletePanel } from "@/components/leads/survey-complete-panel";
+import { ModelAgreementDownloadButton } from "@/components/leads/model-agreement-download-button";
 import { PaymentPanel } from "@/components/leads/payment-panel";
 import { FeasibilityPanel } from "@/components/leads/feasibility-panel";
 import { InstallationPanel } from "@/components/leads/installation-panel";
@@ -241,6 +242,8 @@ export function SalesActionsPanel({
           canConductSurvey={false}
         />
       )}
+
+      <ModelAgreementDownloadButton lead={lead} variant="card" />
 
       {isCustomerSalesStage(lead.sales_stage) && lead.portal_code && (
         <div className="rounded-xl border border-[var(--border)] bg-white p-4">

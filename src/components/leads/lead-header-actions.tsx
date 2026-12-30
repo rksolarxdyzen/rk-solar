@@ -1,6 +1,7 @@
 "use client";
 
 import { BookSurveyPanel } from "@/components/leads/book-survey-panel";
+import { ModelAgreementDownloadButton } from "@/components/leads/model-agreement-download-button";
 import {
   QuotePlaceholderCard,
   SurveyCompletePanel,
@@ -53,6 +54,7 @@ export function LeadHeaderActions({
         />
       )}
       <QuotePlaceholderCard lead={lead} canCreate={canCreateQuotations} variant="header" />
+      <ModelAgreementDownloadButton lead={lead} variant="header" />
     </div>
   );
 }
